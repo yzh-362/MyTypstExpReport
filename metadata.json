@@ -1,0 +1,5 @@
+{
+  "name": "Typst Experiment Report Generator",
+  "description": "A Jupyter Notebook-like system to generate Typst experiment reports, process data, and use AI.",
+  "requestFramePermissions": []
+}
