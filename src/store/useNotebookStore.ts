@@ -8,6 +8,7 @@ export interface Cell {
   type: CellType;
   content: string;
   sectionName?: string;
+  language?: string;
   data?: any;
 }
 

@@ -38,15 +38,15 @@ To update cells, output a JSON block EXACTLY like this (and you can add some exp
 {
   "action": "update_cells",
   "cells": [
-    { "type": "typst", "sectionName": "实验目的", "content": "+ 了解...\\n+ 掌握..." },
-    { "type": "typst", "sectionName": "实验原理", "content": "..." }
+    { "type": "typst", "sectionName": "= 实验目的", "content": "+ 了解...\\n+ 掌握..." },
+    { "type": "typst", "sectionName": "= 实验原理", "content": "..." }
   ]
 }
 \`\`\`
 
 Valid cell types are: 'typst', 'code', 'table', 'plot'.
 If updating an existing section, use the exact same sectionName. If creating a new section, provide a new sectionName.
-IMPORTANT: Do NOT use Markdown syntax for headings (like #) or numbered lists (like 1.). Use Typst syntax: '=' for headings, '+' for numbered lists, and '-' for bullet lists.
+IMPORTANT: Do NOT use Markdown syntax for headings (like #) or numbered lists (like 1.). Use Typst syntax: '=' for headings, '==' for subheadings, '+' for numbered lists, and '-' for bullet lists.
 Also, use Typst math syntax instead of LaTeX (e.g., $a / b$ instead of $\\frac{a}{b}$, $alpha$ instead of $\\alpha$).
 
 Here is the current state of the user's document cells:

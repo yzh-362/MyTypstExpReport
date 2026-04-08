@@ -6,7 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNotebookStore, Cell } from '../store/useNotebookStore';
 import NotebookCell from '../components/NotebookCell';
 import AIChatWindow from '../components/AIChatWindow';
-import { ArrowLeft, Save, Download, FileText, Code, Type, Play, MessageSquare } from 'lucide-react';
+import { ArrowLeft, Save, Download, FileText, Code, Type, Play, MessageSquare, Table as TableIcon, LineChart, Sparkles } from 'lucide-react';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 
@@ -22,6 +22,7 @@ export default function Editor() {
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [compileError, setCompileError] = useState<string | null>(null);
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const [chatInitialMessage, setChatInitialMessage] = useState<string | undefined>();
 
   useEffect(() => {
     if (!id || !user) return;
@@ -75,18 +76,44 @@ export default function Editor() {
     return () => clearTimeout(timer);
   }, [cells, title]);
 
+  const sanitizeTypstContent = (content: string) => {
+    if (!content) return '';
+    let sanitized = content;
+    // Convert Markdown headings to Typst headings
+    sanitized = sanitized.replace(/^####\s/gm, '==== ');
+    sanitized = sanitized.replace(/^###\s/gm, '=== ');
+    sanitized = sanitized.replace(/^##\s/gm, '== ');
+    sanitized = sanitized.replace(/^#\s/gm, '= ');
+    
+    // Escape < if it's not part of a valid Typst label <name> to prevent unclosed label errors
+    sanitized = sanitized.replace(/<(?![a-zA-Z0-9_-]+>)/g, '\\<');
+    
+    return sanitized;
+  };
+
   const generateTypstCode = () => {
     let typstContent = `#import "report-template.typ": *\n\n`;
     typstContent += `#show: experiment-report.with(\n  college: my-info.college,\n  major: my-info.major,\n  course: "课程名称",\n  location: "实验地点",\n  student-id: my-info.student-id,\n  name: my-info.name,\n  project: "${title}"\n)\n\n`;
     
     cells.forEach(cell => {
       if (cell.sectionName && cell.type !== 'table') {
-        typstContent += `= ${cell.sectionName}\n`;
+        let sName = cell.sectionName.trim();
+        // Convert Markdown headings in sectionName
+        sName = sName.replace(/^####\s/, '==== ');
+        sName = sName.replace(/^###\s/, '=== ');
+        sName = sName.replace(/^##\s/, '== ');
+        sName = sName.replace(/^#\s/, '= ');
+
+        if (sName.startsWith('=')) {
+          typstContent += `${sName}\n`;
+        } else {
+          typstContent += `= ${sName}\n`;
+        }
       }
       if (cell.type === 'code') {
         typstContent += `\`\`\`python\n${cell.content}\n\`\`\`\n\n`;
       } else if (cell.type === 'typst') {
-        typstContent += `${cell.content}\n\n`;
+        typstContent += `${sanitizeTypstContent(cell.content)}\n\n`;
       } else if (cell.type === 'table') {
         if (cell.data && Array.isArray(cell.data)) {
           const rows = cell.data.length;
@@ -207,6 +234,34 @@ export default function Editor() {
     }
   };
 
+  const translateError = (errorMsg: string) => {
+    if (!errorMsg) return '';
+    let translated = errorMsg;
+    const translations: Record<string, string> = {
+      'expected': '预期 (expected)',
+      'found': '找到 (found)',
+      'unknown variable': '未知变量 (unknown variable)',
+      'unclosed': '未闭合 (unclosed)',
+      'expected closing brace': '预期闭合大括号 (expected closing brace)',
+      'expected bracket': '预期方括号 (expected bracket)',
+      'expected string': '预期字符串 (expected string)',
+      'expected identifier': '预期标识符 (expected identifier)',
+      'expected expression': '预期表达式 (expected expression)',
+      'cannot access': '无法访问 (cannot access)',
+      'does not exist': '不存在 (does not exist)',
+      'missing argument': '缺少参数 (missing argument)',
+      'unexpected argument': '意外的参数 (unexpected argument)',
+      'invalid type': '无效类型 (invalid type)',
+      'failed to load file': '无法加载文件 (failed to load file)',
+      'file not found': '文件未找到 (file not found)',
+    };
+    
+    for (const [eng, chn] of Object.entries(translations)) {
+      translated = translated.replace(new RegExp(eng, 'gi'), chn);
+    }
+    return translated;
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -280,12 +335,32 @@ export default function Editor() {
                   <button onClick={() => addCell(-1, 'code')} className="flex items-center space-x-1 px-3 py-2 bg-gray-100 rounded hover:bg-gray-200">
                     <Code className="w-4 h-4" /><span>Add Code</span>
                   </button>
+                  <button onClick={() => addCell(-1, 'table')} className="flex items-center space-x-1 px-3 py-2 bg-gray-100 rounded hover:bg-gray-200">
+                    <TableIcon className="w-4 h-4" /><span>Add Table</span>
+                  </button>
+                  <button onClick={() => addCell(-1, 'plot')} className="flex items-center space-x-1 px-3 py-2 bg-gray-100 rounded hover:bg-gray-200">
+                    <LineChart className="w-4 h-4" /><span>Add Plot</span>
+                  </button>
                 </div>
               </div>
             ) : (
-              cells.map((cell, index) => (
-                <NotebookCell key={cell.id} cell={cell} index={index} />
-              ))
+              (() => {
+                let currentIndent = 0;
+                return cells.map((cell, index) => {
+                  let cellIndent = currentIndent;
+                  if (cell.type === 'typst' && cell.sectionName) {
+                    const match = cell.sectionName.match(/^(=+)/);
+                    if (match) {
+                      currentIndent = match[1].length - 1;
+                      cellIndent = currentIndent;
+                    }
+                  } else if (cell.type !== 'typst') {
+                    // Non-typst cells are sub-blocks, indent them slightly more than the current heading
+                    cellIndent = currentIndent + 1;
+                  }
+                  return <NotebookCell key={cell.id} cell={cell} index={index} indentLevel={cellIndent} />;
+                });
+              })()
             )}
           </div>
         </div>
@@ -293,9 +368,23 @@ export default function Editor() {
         {/* Right Column: Live Preview */}
         <div className="flex-1 h-full bg-gray-200 flex flex-col relative">
           {compileError && (
-            <div className="absolute top-0 left-0 right-0 bg-red-100 border-b border-red-300 text-red-800 p-4 z-10 overflow-auto max-h-48 text-sm font-mono">
-              <strong>Compilation Error:</strong>
-              <pre className="mt-2 whitespace-pre-wrap">{compileError}</pre>
+            <div className="absolute top-0 left-0 right-0 bg-red-100 border-b border-red-300 text-red-800 p-4 z-10 overflow-auto max-h-48 text-sm font-mono flex flex-col">
+              <div className="flex justify-between items-start mb-2">
+                <strong>编译错误 (Compilation Error):</strong>
+                <button 
+                  onClick={() => {
+                    setChatInitialMessage(`我的 Typst 代码编译报错了，请帮我修复。报错信息如下：\n\`\`\`\n${compileError}\n\`\`\``);
+                    setIsChatOpen(true);
+                  }}
+                  className="flex items-center space-x-1 px-2 py-1 bg-red-600 text-white rounded hover:bg-red-700 text-xs font-sans"
+                >
+                  <Sparkles className="w-3 h-3" />
+                  <span>AI 自动修复</span>
+                </button>
+              </div>
+              <pre className="mt-2 whitespace-pre-wrap">
+                {translateError(compileError)}
+              </pre>
             </div>
           )}
           
@@ -315,7 +404,13 @@ export default function Editor() {
 
         {/* AI Chat Window */}
         {isChatOpen && (
-          <AIChatWindow onClose={() => setIsChatOpen(false)} />
+          <AIChatWindow 
+            onClose={() => {
+              setIsChatOpen(false);
+              setChatInitialMessage(undefined);
+            }} 
+            initialMessage={chatInitialMessage}
+          />
         )}
       </main>
     </div>

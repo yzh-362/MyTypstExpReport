@@ -19,6 +19,7 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
+  const [reportToDelete, setReportToDelete] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -47,12 +48,12 @@ export default function Dashboard() {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       cells: JSON.stringify([
-        { id: uuidv4(), type: 'typst', sectionName: '实验目的', content: '' },
-        { id: uuidv4(), type: 'typst', sectionName: '实验原理', content: '' },
-        { id: uuidv4(), type: 'typst', sectionName: '实验主要仪器与试剂', content: '' },
-        { id: uuidv4(), type: 'typst', sectionName: '实验步骤', content: '' },
-        { id: uuidv4(), type: 'typst', sectionName: '实验数据与处理', content: '' },
-        { id: uuidv4(), type: 'typst', sectionName: '实验总结', content: '' }
+        { id: uuidv4(), type: 'typst', sectionName: '= 实验目的', content: '' },
+        { id: uuidv4(), type: 'typst', sectionName: '= 实验原理', content: '' },
+        { id: uuidv4(), type: 'typst', sectionName: '= 实验主要仪器与试剂', content: '' },
+        { id: uuidv4(), type: 'typst', sectionName: '= 实验步骤', content: '' },
+        { id: uuidv4(), type: 'typst', sectionName: '= 实验数据与处理', content: '' },
+        { id: uuidv4(), type: 'typst', sectionName: '= 实验总结', content: '' }
       ])
     };
 
@@ -77,19 +78,25 @@ export default function Dashboard() {
         { 
           id: uuidv4(), 
           type: 'typst', 
-          sectionName: '实验目的',
+          sectionName: '= 实验目的',
           content: '+ 了解并掌握 Typst 的基本语法。\n+ 学习使用本模板进行实验报告的排版。' 
         },
         { 
           id: uuidv4(), 
           type: 'typst', 
-          sectionName: '实验原理',
+          sectionName: '= 实验原理',
           content: '本系统采用 Typst 作为排版引擎，支持双栏布局和实时预览。\n公式示例：$E = m c^2$' 
         },
         { 
           id: uuidv4(), 
           type: 'typst', 
-          sectionName: '实验数据与处理',
+          sectionName: '== 核心公式',
+          content: '这里是实验原理的子章节。' 
+        },
+        { 
+          id: uuidv4(), 
+          type: 'typst', 
+          sectionName: '= 实验数据与处理',
           content: '#simple-line-plot(\n  (1, 2, 3, 4, 5),\n  (2.1, 3.9, 6.2, 8.1, 9.8),\n  title: "线性拟合示例",\n  x-label: "时间 (s)",\n  y-label: "速度 (m/s)",\n  regression-data: linear-regression((1, 2, 3, 4, 5), (2.1, 3.9, 6.2, 8.1, 9.8))\n)' 
         }
       ])
@@ -103,14 +110,20 @@ export default function Dashboard() {
     }
   };
 
-  const deleteReport = async (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!confirm('Are you sure you want to delete this report?')) return;
+  const confirmDelete = async () => {
+    if (!reportToDelete) return;
     try {
-      await deleteDoc(doc(db, 'reports', id));
+      await deleteDoc(doc(db, 'reports', reportToDelete));
     } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `reports/${id}`);
+      handleFirestoreError(error, OperationType.DELETE, `reports/${reportToDelete}`);
+    } finally {
+      setReportToDelete(null);
     }
+  };
+
+  const deleteReport = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setReportToDelete(id);
   };
 
   return (
@@ -207,6 +220,32 @@ export default function Dashboard() {
           </div>
         )}
       </main>
+
+      {/* Delete Confirmation Modal */}
+      {reportToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+          <div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-sm">
+            <h3 className="text-lg font-medium text-gray-900 mb-4">Delete Report</h3>
+            <p className="text-sm text-gray-500 mb-6">
+              Are you sure you want to delete this report? This action cannot be undone.
+            </p>
+            <div className="flex justify-end space-x-3">
+              <button
+                onClick={() => setReportToDelete(null)}
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmDelete}
+                className="px-4 py-2 text-sm font-medium text-white bg-red-600 border border-transparent rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

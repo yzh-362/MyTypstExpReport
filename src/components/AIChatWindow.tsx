@@ -10,9 +10,10 @@ interface Message {
 
 interface AIChatWindowProps {
   onClose: () => void;
+  initialMessage?: string;
 }
 
-export default function AIChatWindow({ onClose }: AIChatWindowProps) {
+export default function AIChatWindow({ onClose, initialMessage }: AIChatWindowProps) {
   const { cells, setCells } = useNotebookStore();
   const [messages, setMessages] = useState<Message[]>([
     { role: 'assistant', content: '你好！我是你的实验报告 AI 助手。我可以帮你润色文字、编写 Typst 代码、分析数据，甚至自动生成实验报告。有什么我可以帮你的吗？' }
@@ -20,6 +21,12 @@ export default function AIChatWindow({ onClose }: AIChatWindowProps) {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (initialMessage) {
+      handleSend(initialMessage);
+    }
+  }, [initialMessage]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -29,12 +36,12 @@ export default function AIChatWindow({ onClose }: AIChatWindowProps) {
     scrollToBottom();
   }, [messages]);
 
-  const handleSend = async () => {
-    if (!input.trim() || isLoading) return;
+  const handleSend = async (overrideInput?: string) => {
+    const messageToSend = overrideInput || input.trim();
+    if (!messageToSend || isLoading) return;
 
-    const userMessage = input.trim();
-    setInput('');
-    setMessages(prev => [...prev, { role: 'user', content: userMessage }]);
+    if (!overrideInput) setInput('');
+    setMessages(prev => [...prev, { role: 'user', content: messageToSend }]);
     setIsLoading(true);
 
     try {
@@ -42,7 +49,7 @@ export default function AIChatWindow({ onClose }: AIChatWindowProps) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          messages: [...messages, { role: 'user', content: userMessage }],
+          messages: [...messages, { role: 'user', content: messageToSend }],
           currentCells: cells
         })
       });
