@@ -99,7 +99,7 @@ AI 助手可以通过返回特定的 JSON 格式来自动更新用户的文档�
 {
   "action": "update_cells",
   "cells": [
-    { "type": "typst", "sectionName": "实验目的", "content": "+ 了解...\\n+ 掌握..." }
+    { "type": "typst", "sectionName": "= 实验目的", "content": "+ 了解...\\n+ 掌握..." }
   ]
 }
 ```

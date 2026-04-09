@@ -77,7 +77,8 @@ service cloud.firestore {
 
     function isAdmin() {
       return isAuthenticated() &&
-        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+        ((exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin') ||
           (request.auth.token.email == "yzh1234567890yzh@gmail.com" && request.auth.token.email_verified == true));
     }
 
@@ -122,7 +123,7 @@ service cloud.firestore {
     }
 
     match /reports/{reportId} {
-      allow read: if isAuthenticated() && (resource.data.authorId == request.auth.uid || isAdmin());
+      allow read: if isAuthenticated() && (resource == null || resource.data.authorId == request.auth.uid || isAdmin());
       allow create: if isAuthenticated() && isValidReport(request.resource.data) &&
                     request.resource.data.authorId == request.auth.uid &&
                     request.resource.data.id == reportId;
