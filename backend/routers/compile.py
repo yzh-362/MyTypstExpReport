@@ -169,7 +169,8 @@ async def get_compile_stats(
 
 
 # Dev mode endpoints with TOTP authentication
-from dev_auth import verify_dev_token
+from dev_auth import verify_dev_token, generate_dev_token
+
 
 @router.post("/dev/compile")
 async def dev_compile_typst(
@@ -274,7 +275,6 @@ async def dev_totp_status():
     This is a helper endpoint for development to check the current TOTP token.
     """
     from config import get_settings
-    from dev_auth import generate_dev_token
 
     settings = get_settings()
 

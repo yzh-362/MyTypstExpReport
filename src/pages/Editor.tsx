@@ -341,8 +341,6 @@ ${generateTypstBody()}
         pdfUrlRef.current = null;
       }
 
-      setQueueStatus('编译中...');
-
       let pdfBlob: Blob;
 
       // Check if user is logged in
