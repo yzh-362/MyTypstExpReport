@@ -1,0 +1,25 @@
+[project]
+name = "typst-report-backend"
+version = "1.0.0"
+description = "Python backend for Typst Experiment Report System"
+requires-python = ">=3.9"
+dependencies = [
+    "fastapi>=0.95.0,<0.100",
+    "uvicorn[standard]>=0.20.0",
+    "python-multipart>=0.0.6",
+    "httpx>=0.24.0",
+    "sqlalchemy>=2.0.0",
+    "pydantic>=1.10.0,<2.0",
+    "python-dotenv>=1.0.0",
+    "bcrypt>=4.0.0",
+]
+
+[project.scripts]
+start = "main:main"
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = []

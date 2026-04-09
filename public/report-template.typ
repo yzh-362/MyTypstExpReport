@@ -1,6 +1,5 @@
-#import "@preview/cetz:0.3.2"
-#import "@preview/cetz-plot:0.1.1": plot
-#let my-info = toml("config.toml")
+#import "packages/preview/cetz/0.3.2/src/lib.typ" as cetz
+#import "packages/preview/cetz-plot/0.1.1/src/plot.typ" as plot
 #let experiment-report(
   college: "",
   major: "",
@@ -12,7 +11,7 @@
   student-id: "",
   name: "",
   project: "",
-  logo: none,
+  logo: "https://www.sxu.edu.cn/images/logo.png",
   body
 ) = {
   // 自动获取当前时间
@@ -29,7 +28,7 @@
     // 强制表头从距离页面顶部 0.4cm 处开始渲染
     header-ascent: 0.4cm,
     header: [
-      #set text(font: ("Times New Roman", "WenQuanYi Zen Hei"), size: 12pt, lang: "zh")
+      #set text(font: ("Times New Roman", "SimSun"), size: 12pt, lang: "zh")
       // 锁定表头容器高度为 4.5cm，实现数学级别的绝对对齐
       #block(width: 100%, height: 4.5cm, {
         // 顶部三列布局：Logo、标题、右侧信息
@@ -37,7 +36,7 @@
           // 左列设为 3.5cm，中列自适应填充，右列 7.5cm
           columns: (3.5cm, 1fr, 7.5cm),
           align: (center + horizon, center + horizon, left + horizon),
-          
+
           // 1. Logo区域
           {
             let logo-size = 2.5cm
@@ -49,10 +48,10 @@
               circle(radius: 2cm, stroke: 1pt)[Logo]
             }
           },
-          
+
           // 2. 主标题
-          text(size: 29pt, weight: 800, stroke: 0.2pt, tracking: 0.5em)[实验报告],
-          
+          text(size: 29pt, weight: 800, font: ( "STZhongsong"), stroke: 0.2pt, tracking: 0.5em)[实验报告],
+
           // 3. 右上角信息栏
           {
             set text(size: 10pt)
@@ -64,13 +63,13 @@
                 box(width: 100%, stroke: (bottom: 0.5pt), inset: (bottom: 2pt), align(center, content))
               )
             }
-            
+
             set block(spacing: 0.6em)
             field([学#h(2em)院], college)
             field([专#h(2em)业], major)
             field([实验课程], course)
             field([实验地点], location)
-            
+
             // 日期特殊排版
             grid(
               columns: (4.5em, 1fr, auto, 1fr, auto, 1fr, auto),
@@ -100,11 +99,11 @@
   )
 
   // 默认字体设置 (支持中英文混排)，并设置语言为中文以本地化图表名称
-  set text(font: ("Times New Roman", "WenQuanYi Zen Hei"), size: 12pt, lang: "zh")
+  set text(font: ("Times New Roman", "SimSun"), size: 12pt, lang: "zh")
 
   // 开启标题自动编号
   set heading(numbering: "1.")
-  
+
   // 优化代码块显示效果：添加背景色、圆角、边框以及右上角语言提示
   show raw.where(block: true): it => block(
     fill: rgb("#f8f9fa"),
@@ -118,13 +117,13 @@
           top + right,
           dx: 4pt,
           dy: -6pt,
-          text(size: 10pt, fill: rgb("#6c757d"), weight: "bold", it.lang)
+          text(font: "Consolas", size: 10pt, fill: rgb("#6c757d"), weight: "bold", it.lang)
         )
       }
-      text(size: 10.5pt, it)
+      text(font: ("Consolas", "SimSun"), size: 10.5pt, it)
     }
   )
-  
+
   // 优化标题段前段后间距
   show heading: it => {
     v(0.1em)
@@ -163,11 +162,11 @@
   let sum-y = y-list.sum()
   let mean-x = sum-x / n
   let mean-y = sum-y / n
-  
+
   let num = 0.0
   let den = 0.0
   let ss-tot = 0.0
-  
+
   for i in range(n) {
     let dx = x-list.at(i) - mean-x
     let dy = y-list.at(i) - mean-y
@@ -175,19 +174,19 @@
     den = den + dx * dx
     ss-tot = ss-tot + dy * dy
   }
-  
+
   let k = if den != 0 { num / den } else { 0 }
   let b = mean-y - k * mean-x
-  
+
   let ss-res = 0.0
   for i in range(n) {
     let y-pred = k * x-list.at(i) + b
     let dy-res = y-list.at(i) - y-pred
     ss-res = ss-res + dy-res * dy-res
   }
-  
+
   let r-squared = if ss-tot != 0 { 1.0 - (ss-res / ss-tot) } else { 0 }
-  
+
   return (k: k, b: b, r2: r-squared)
 }
 
@@ -229,8 +228,8 @@
 // 3. 折线图与多重综合绘图函数 (已终极进化：整合纯曲线绘制，支持散点、折线、平滑曲线、拟合线、数学曲线以及底层直方图混合渲染)
 #let simple-line-plot(
   ..data, // 支持动态接收位置参数 x-list 和 y-list，或完全省略以纯曲线模式渲染
-  width: 10cm, height: 6.5cm, 
-  show-points: true, 
+  width: 10cm, height: 6.5cm,
+  show-points: true,
   smooth: false,         // 自动插值平滑开关
   show-raw-line: false,  // 是否同时显示原始相连折线
   regression-data: none,
@@ -251,10 +250,9 @@
 
   let w = width / 1cm
   let h = height / 1cm
-  
-  align(center, cetz.canvas({
-    import cetz.draw: *
 
+  align(center, cetz.canvas({
+    // 使用完全限定引用，避免函数内部通配符导入导致的命名空间问题
     plot.plot(
       size: (w, h),
       x-label: if x-label != none { text(size: 9pt)[#x-label] } else { none },
@@ -262,7 +260,7 @@
       {
         if x-list != none and y-list != none {
           let plot-data = array.zip(x-list, y-list)
-          
+
           // 核心渲染层级控制：1. 最底层渲染直方图，防止遮挡任何上层线型
           if bar-data != none {
             let b-data = ()
@@ -278,7 +276,7 @@
           if smooth {
             let x-min = calc.min(..x-list)
             let x-max = calc.max(..x-list)
-            
+
             if show-raw-line {
               plot.add(plot-data, style: (stroke: (paint: gray, dash: "dashed", thickness: 1pt)))
             }
@@ -338,7 +336,7 @@
     )
 
     if title != none {
-      content((w / 2, h + 0.5), text(weight: "bold", size: 10.5pt)[#title])
+      cetz.draw.content((w / 2, h + 0.5), text(weight: "bold", size: 10.5pt)[#title])
     }
 
     if regression-data != none and x-list != none {
@@ -347,7 +345,7 @@
         $y = #calc.round(regression-data.k, digits: 3) x #sign #calc.round(regression-data.b, digits: 3)$\
         $R^2 = #calc.round(regression-data.r2, digits: 4)$
       ]
-      content((w * 0.25, h - 0.5), block(fill: rgb(255, 255, 255, 200), stroke: 0.5pt + luma(180), inset: 6pt, radius: 2pt, text(size: 8pt)[#eq-text]))
+      cetz.draw.content((w * 0.25, h - 0.5), block(fill: rgb(255, 255, 255, 200), stroke: 0.5pt + luma(180), inset: 6pt, radius: 2pt, text(size: 8pt)[#eq-text]))
     }
   }))
 }
@@ -357,13 +355,13 @@
   let w = width / 1cm
   let h = height / 1cm
   let bar-data = ()
-  
+
   for i in range(data-list.len()) {
     bar-data.push((i + 1, data-list.at(i)))
   }
 
   align(center, cetz.canvas({
-    import cetz.draw: *
+    // 使用完全限定引用
     plot.plot(
       size: (w, h),
       x-tick-step: 1,
@@ -383,22 +381,22 @@
   let max-val = calc.max(..flat-data)
   let range-val = if max-val != min-val { max-val - min-val } else { 1.0 }
   let c-size = cell-size / 1cm
-  
+
   align(center, cetz.canvas({
-    import cetz.draw: *
+    // 使用完全限定引用
     for r in range(rows) {
       for c in range(cols) {
         let val = matrix.at(r).at(c)
         let intensity = (val - min-val) / range-val
-        
+
         let gb = 255 - int(intensity * 255)
         let cell-color = rgb(255, gb, gb)
-        
+
         let x = c * c-size
         let y = (rows - r - 1) * c-size
-        
-        rect((x, y), (x + c-size, y + c-size), fill: cell-color, stroke: 0.5pt + luma(200))
-        content((x + c-size / 2, y + c-size / 2), text(size: 8pt, fill: if intensity > 0.6 { white } else { black })[#calc.round(val, digits: 2)])
+
+        cetz.draw.rect((x, y), (x + c-size, y + c-size), fill: cell-color, stroke: 0.5pt + luma(200))
+        cetz.draw.content((x + c-size / 2, y + c-size / 2), text(size: 8pt, fill: if intensity > 0.6 { white } else { black })[#calc.round(val, digits: 2)])
       }
     }
   }))

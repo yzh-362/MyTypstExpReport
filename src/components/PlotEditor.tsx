@@ -1,139 +1,234 @@
-import React from 'react';
-import { useNotebookStore } from '../store/useNotebookStore';
-
-interface PlotData {
-  tableId?: string;
-  xCol?: number;
-  yCol?: number;
-  title?: string;
-  xLabel?: string;
-  yLabel?: string;
-  type?: 'line' | 'bar' | 'scatter';
-  regression?: boolean;
-}
+import React, { useState } from 'react';
+import { PlotData, PlotType } from '../store/useNotebookStore';
+import { LineChart, BarChart3, Activity, Grid3X3, Sparkles } from 'lucide-react';
 
 interface PlotEditorProps {
   data: PlotData;
   onChange: (data: PlotData) => void;
+  readOnly?: boolean;
 }
 
-export default function PlotEditor({ data, onChange }: PlotEditorProps) {
-  const { cells } = useNotebookStore();
-  const tableCells = cells.filter(c => c.type === 'table');
+const plotTypeIcons: Record<PlotType, React.ReactNode> = {
+  line: <LineChart className="w-4 h-4" />,
+  scatter: <Activity className="w-4 h-4" />,
+  bar: <BarChart3 className="w-4 h-4" />,
+  heatmap: <Grid3X3 className="w-4 h-4" />,
+  smooth: <Sparkles className="w-4 h-4" />,
+};
 
-  const selectedTable = tableCells.find(c => c.id === data.tableId);
-  const tableData = selectedTable?.data as string[][] | undefined;
-  
-  const colsCount = tableData && tableData.length > 0 ? tableData[0].length : 0;
-  const colOptions = Array.from({ length: colsCount }, (_, i) => i);
+const plotTypeLabels: Record<PlotType, string> = {
+  line: '折线图',
+  scatter: '散点图',
+  bar: '柱状图',
+  heatmap: '热图',
+  smooth: '平滑曲线',
+};
+
+export default function PlotEditor({ data, onChange, readOnly = false }: PlotEditorProps) {
+  const [localData, setLocalData] = useState<PlotData>(data);
+
+  const updateField = <K extends keyof PlotData>(field: K, value: PlotData[K]) => {
+    if (readOnly) return;
+    const newData = { ...localData, [field]: value };
+    setLocalData(newData);
+    onChange(newData);
+  };
+
+  const parseArrayInput = (input: string): number[] => {
+    return input
+      .split(/[,，\s]+/)
+      .map(s => parseFloat(s.trim()))
+      .filter(n => !isNaN(n));
+  };
+
+  const arrayToString = (arr: number[]): string => arr.join(', ');
+
+  const isHeatmap = localData.type === 'heatmap';
 
   return (
-    <div className="flex flex-col space-y-4 p-4 bg-gray-50 rounded-md border">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Data Source (Table)</label>
-          <select
-            value={data.tableId || ''}
-            onChange={(e) => onChange({ ...data, tableId: e.target.value })}
-            className="w-full p-2 border rounded-md focus:ring-blue-500 focus:border-blue-500"
+    <div className="p-4 bg-white rounded-lg border border-gray-200">
+      {/* Plot Type Selector */}
+      <div className="flex flex-wrap gap-2 mb-4">
+        {(Object.keys(plotTypeLabels) as PlotType[]).map((type) => (
+          <button
+            key={type}
+            onClick={() => updateField('type', type)}
+            disabled={readOnly}
+            className={`flex items-center space-x-1 px-3 py-1.5 rounded-md text-sm transition-colors ${
+              localData.type === type
+                ? 'bg-blue-100 text-blue-700 border border-blue-300'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            } ${readOnly ? 'opacity-50 cursor-not-allowed' : ''}`}
           >
-            <option value="">Select a table...</option>
-            {tableCells.map(cell => (
-              <option key={cell.id} value={cell.id}>
-                {cell.sectionName || 'Unnamed Table'}
-              </option>
-            ))}
-          </select>
-        </div>
+            {plotTypeIcons[type]}
+            <span>{plotTypeLabels[type]}</span>
+          </button>
+        ))}
+      </div>
 
+      {/* Common Fields */}
+      <div className="grid grid-cols-2 gap-3 mb-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Plot Type</label>
-          <select
-            value={data.type || 'line'}
-            onChange={(e) => onChange({ ...data, type: e.target.value as any })}
-            className="w-full p-2 border rounded-md focus:ring-blue-500 focus:border-blue-500"
-          >
-            <option value="line">Line Plot</option>
-            <option value="scatter">Scatter Plot</option>
-            <option value="bar">Bar Chart</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">X Column Index</label>
-          <select
-            value={data.xCol ?? ''}
-            onChange={(e) => onChange({ ...data, xCol: parseInt(e.target.value) })}
-            className="w-full p-2 border rounded-md focus:ring-blue-500 focus:border-blue-500"
-            disabled={!selectedTable}
-          >
-            <option value="">Select X column...</option>
-            {colOptions.map(i => (
-              <option key={i} value={i}>Column {i + 1}</option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Y Column Index</label>
-          <select
-            value={data.yCol ?? ''}
-            onChange={(e) => onChange({ ...data, yCol: parseInt(e.target.value) })}
-            className="w-full p-2 border rounded-md focus:ring-blue-500 focus:border-blue-500"
-            disabled={!selectedTable}
-          >
-            <option value="">Select Y column...</option>
-            {colOptions.map(i => (
-              <option key={i} value={i}>Column {i + 1}</option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Plot Title</label>
+          <label className="block text-xs text-gray-500 mb-1">图表标题</label>
           <input
             type="text"
-            value={data.title || ''}
-            onChange={(e) => onChange({ ...data, title: e.target.value })}
-            className="w-full p-2 border rounded-md focus:ring-blue-500 focus:border-blue-500"
-            placeholder="e.g. Speed vs Time"
+            value={localData.title || ''}
+            onChange={(e) => updateField('title', e.target.value)}
+            readOnly={readOnly}
+            className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="输入标题"
           />
         </div>
+        {!isHeatmap && (
+          <>
+            <div>
+              <label className="block text-xs text-gray-500 mb-1">X轴标签</label>
+              <input
+                type="text"
+                value={localData.xLabel || ''}
+                onChange={(e) => updateField('xLabel', e.target.value)}
+                readOnly={readOnly}
+                className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="X轴"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-gray-500 mb-1">Y轴标签</label>
+              <input
+                type="text"
+                value={localData.yLabel || ''}
+                onChange={(e) => updateField('yLabel', e.target.value)}
+                readOnly={readOnly}
+                className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Y轴"
+              />
+            </div>
+          </>
+        )}
+      </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">X Axis Label</label>
-          <input
-            type="text"
-            value={data.xLabel || ''}
-            onChange={(e) => onChange({ ...data, xLabel: e.target.value })}
-            className="w-full p-2 border rounded-md focus:ring-blue-500 focus:border-blue-500"
-            placeholder="e.g. Time (s)"
+      {/* Data Input */}
+      {isHeatmap ? (
+        <div className="mb-4">
+          <label className="block text-xs text-gray-500 mb-1">热图矩阵数据 (每行一个数组)</label>
+          <textarea
+            value={localData.matrix?.map(row => `[${row.join(', ')}]`).join('\n') || ''}
+            onChange={(e) => {
+              if (readOnly) return;
+              const lines = e.target.value.split('\n');
+              const matrix = lines
+                .map(line => {
+                  const match = line.match(/\[(.*?)\]/);
+                  if (match) {
+                    return match[1].split(/[,\s]+/).map(s => parseFloat(s.trim())).filter(n => !isNaN(n));
+                  }
+                  return [];
+                })
+                .filter(row => row.length > 0);
+              updateField('matrix', matrix);
+            }}
+            readOnly={readOnly}
+            className="w-full h-24 px-2 py-1 text-sm font-mono border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="[1, 2, 3]\n[4, 5, 6]\n[7, 8, 9]"
           />
+          <div className="mt-2">
+            <label className="block text-xs text-gray-500 mb-1">单元格大小 (pt)</label>
+            <input
+              type="number"
+              value={localData.cellSize || 20}
+              onChange={(e) => updateField('cellSize', parseInt(e.target.value) || 20)}
+              readOnly={readOnly}
+              className="w-24 px-2 py-1 text-sm border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
         </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Y Axis Label</label>
-          <input
-            type="text"
-            value={data.yLabel || ''}
-            onChange={(e) => onChange({ ...data, yLabel: e.target.value })}
-            className="w-full p-2 border rounded-md focus:ring-blue-500 focus:border-blue-500"
-            placeholder="e.g. Speed (m/s)"
-          />
+      ) : (
+        <div className="grid grid-cols-2 gap-3 mb-4">
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">X值 (逗号分隔)</label>
+            <textarea
+              value={arrayToString(localData.xValues || [])}
+              onChange={(e) => updateField('xValues', parseArrayInput(e.target.value))}
+              readOnly={readOnly}
+              className="w-full h-20 px-2 py-1 text-sm font-mono border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="1, 2, 3, 4, 5"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">Y值 (逗号分隔)</label>
+            <textarea
+              value={arrayToString(localData.yValues || [])}
+              onChange={(e) => updateField('yValues', parseArrayInput(e.target.value))}
+              readOnly={readOnly}
+              className="w-full h-20 px-2 py-1 text-sm font-mono border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="2, 4, 6, 8, 10"
+            />
+          </div>
         </div>
+      )}
 
-        <div className="flex items-center mt-6">
-          <input
-            type="checkbox"
-            id="regression"
-            checked={data.regression || false}
-            onChange={(e) => onChange({ ...data, regression: e.target.checked })}
-            className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-          />
-          <label htmlFor="regression" className="ml-2 block text-sm text-gray-900">
-            Show Linear Regression
+      {/* Options */}
+      {!isHeatmap && (
+        <div className="flex flex-wrap gap-4">
+          <label className="flex items-center space-x-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={localData.showPoints ?? true}
+              onChange={(e) => updateField('showPoints', e.target.checked)}
+              disabled={readOnly}
+              className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+            />
+            <span className="text-sm text-gray-600">显示数据点</span>
           </label>
+
+          {(localData.type === 'line' || localData.type === 'scatter') && (
+            <label className="flex items-center space-x-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={localData.showRegression ?? false}
+                onChange={(e) => updateField('showRegression', e.target.checked)}
+                disabled={readOnly}
+                className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              />
+              <span className="text-sm text-gray-600">显示回归线</span>
+            </label>
+          )}
+
+          {localData.type === 'bar' && (
+            <div className="flex items-center space-x-2">
+              <span className="text-sm text-gray-600">柱状图数据:</span>
+              <input
+                type="text"
+                value={arrayToString(localData.barData || [])}
+                onChange={(e) => updateField('barData', parseArrayInput(e.target.value))}
+                readOnly={readOnly}
+                className="w-32 px-2 py-1 text-sm font-mono border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="1, 2, 3"
+              />
+            </div>
+          )}
         </div>
+      )}
+
+      {/* Preview */}
+      <div className="mt-4 p-3 bg-gray-50 rounded border border-gray-200">
+        <div className="text-xs text-gray-500 mb-2">Typst 代码预览:</div>
+        <pre className="text-xs font-mono text-gray-700 whitespace-pre-wrap">
+          {isHeatmap 
+            ? `#simple-heatmap((${localData.matrix?.map(r => `(${r.join(', ')})`).join(', ') || ''}), cell-size: ${localData.cellSize || 20}pt)`
+            : localData.type === 'bar'
+            ? `#simple-bar-chart((${localData.yValues?.join(', ') || ''}))`
+            : `#simple-line-plot(
+  (${localData.xValues?.join(', ') || ''}),
+  (${localData.yValues?.join(', ') || ''}),
+  title: "${localData.title || ''}",
+  x-label: "${localData.xLabel || ''}",
+  y-label: "${localData.yLabel || ''}",
+  show-points: ${localData.showPoints ?? true},
+  ${localData.showRegression ? `regression-data: linear-regression((${localData.xValues?.join(', ') || ''}), (${localData.yValues?.join(', ') || ''})),` : ''}
+  ${localData.type === 'smooth' ? 'smooth: true,' : ''}
+)`}
+        </pre>
       </div>
     </div>
   );

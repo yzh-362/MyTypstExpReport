@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Bot, User, X, Loader2, FileCode2 } from 'lucide-react';
+import { Send, Bot, User, X, Loader2 } from 'lucide-react';
 import Markdown from 'react-markdown';
-import { useNotebookStore, Cell } from '../store/useNotebookStore';
+import { useNotebookStore } from '../store/useNotebookStore';
+import { apiClient } from '../api/client';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -38,23 +39,14 @@ export default function AIChatWindow({ onClose }: AIChatWindowProps) {
     setIsLoading(true);
 
     try {
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: [...messages, { role: 'user', content: userMessage }],
-          currentCells: cells
-        })
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to get response');
-      }
-
-      const data = await response.json();
+      const response = await apiClient.chat(
+        [...messages, { role: 'user', content: userMessage }],
+        cells
+      );
+      
+      const replyContent = response.reply;
       
       // Check if AI returned a JSON command to update cells
-      const replyContent = data.reply;
       const jsonMatch = replyContent.match(/```json\n([\s\S]*?)\n```/);
       
       if (jsonMatch) {

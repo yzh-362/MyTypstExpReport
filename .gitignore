@@ -6,3 +6,57 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Database files
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Compiled PDFs
+backend/compiled_pdfs/
+
+# Typst packages and temporary files
+typst_packages/
+backend/test_temp/
+*.typ
+
+# PDF documents
+*.pdf
+
+# Compiled Python files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Python egg-info
+*.egg-info/
+
+# Package manager lock files (optional, but usually kept)
+# uv.lock
+# package-lock.json
+
+# Temporary and cache files
+*.tmp
+*.temp
+.cache/
+*.cache
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Test outputs
+test_output/
+test_outputs/
+
+# Generated images
+public/typst-img/
+
+# Git directory (already ignored by default)
+.git/

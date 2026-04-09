@@ -12,6 +12,12 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
+const RootRedirect = () => {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" replace />;
+  return <Navigate to="/dashboard" replace />;
+};
+
 export default function App() {
   return (
     <ErrorBoundary>
@@ -19,21 +25,22 @@ export default function App() {
         <Router>
           <Routes>
             <Route path="/login" element={<Login />} />
-            <Route 
-              path="/" 
+            <Route path="/" element={<RootRedirect />} />
+            <Route
+              path="/dashboard"
               element={
                 <ProtectedRoute>
                   <Dashboard />
                 </ProtectedRoute>
-              } 
+              }
             />
-            <Route 
-              path="/editor/:id" 
+            <Route
+              path="/editor/:id"
               element={
                 <ProtectedRoute>
                   <Editor />
                 </ProtectedRoute>
-              } 
+              }
             />
           </Routes>
         </Router>

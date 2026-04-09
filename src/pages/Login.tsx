@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { Beaker } from 'lucide-react';
+import { Beaker, GraduationCap } from 'lucide-react';
 
 export default function Login() {
   const { user, loginWithStudentInfo } = useAuth();
@@ -11,7 +11,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
 
   if (user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/dashboard" replace />;
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -20,7 +20,7 @@ export default function Login() {
       setError('请输入姓名和学号');
       return;
     }
-    
+
     setLoading(true);
     setError('');
     try {
@@ -44,18 +44,24 @@ export default function Login() {
           Typst 实验报告系统
         </h2>
         <p className="mt-2 text-center text-sm text-gray-600">
-          请输入您的姓名和学号进入系统
+          学生端登录入口
         </p>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
+          <div className="flex items-center justify-center mb-6">
+            <GraduationCap className="w-6 h-6 text-blue-600 mr-2" />
+            <span className="text-lg font-medium text-gray-900">学生登录</span>
+          </div>
+
+          {error && (
+            <div className="bg-red-50 border border-red-200 text-red-600 text-sm p-3 rounded-md mb-6">
+              {error}
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-6">
-            {error && (
-              <div className="bg-red-50 border border-red-200 text-red-600 text-sm p-3 rounded-md">
-                {error}
-              </div>
-            )}
             <div>
               <label htmlFor="name" className="block text-sm font-medium text-gray-700">
                 姓名
@@ -102,6 +108,8 @@ export default function Login() {
               </button>
             </div>
           </form>
+
+
         </div>
       </div>
     </div>
